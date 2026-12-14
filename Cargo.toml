@@ -4,8 +4,8 @@ members = ["crates/quarry"]
 exclude = ["tools/shots"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.6.0"
 edition = "2021"
 license = "BlueOak-1.0.0"
-repository = "https://github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools"
+repository = "https://github.com/ParkWardRR/pelegrun-engenius-ews377-ecw230-firmware-tools"
 authors = ["ParkWardRR"]

@@ -235,17 +235,27 @@ keeps the donor's device tree either way.
 
 ## Install
 
-Download a prebuilt binary from the
-[latest release](https://github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/releases/latest)
-and **verify the checksum**:
+Prebuilt binaries are attached to the
+[latest release](https://github.com/ParkWardRR/pelegrun-engenius-ews377-ecw230-firmware-tools/releases/latest).
+Both tools are single static files with no runtime dependencies — download the
+pair for your machine and **verify the checksums**:
 
 ```console
-$ curl -LO .../releases/latest/download/pelegrun-linux-amd64
-$ curl -LO .../releases/latest/download/SHA256SUMS
-$ sha256sum -c SHA256SUMS --ignore-missing && chmod +x pelegrun-linux-amd64
+$ R=https://github.com/ParkWardRR/pelegrun-engenius-ews377-ecw230-firmware-tools/releases/latest/download
+$ curl -LO $R/pelegrun-linux-amd64
+$ curl -LO $R/quarry-x86_64-unknown-linux-musl
+$ curl -LO $R/SHA256SUMS
+$ sha256sum -c SHA256SUMS --ignore-missing
+$ chmod +x pelegrun-linux-amd64 quarry-x86_64-unknown-linux-musl
 ```
 
-From source: `cargo build --release -p quarry` (Rust) and `cd go && go build ./cmd/pelegrun` (Go).
+`pelegrun` ships for `darwin-arm64`, `darwin-amd64`, `linux-amd64`,
+`linux-arm64` and `windows-amd64`; `quarry` is named by Rust target triple —
+`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`
+(static) and `aarch64-unknown-linux-gnu`.
+
+From source: `cargo build --release -p quarry` (Rust) and `cd go && go build ./cmd/pelegrun` (Go);
+`scripts/dist.sh` builds the whole matrix for the host plus every Go target.
 
 ## Architecture
 
