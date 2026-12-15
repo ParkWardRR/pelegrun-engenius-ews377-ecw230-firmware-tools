@@ -136,18 +136,18 @@ func TestDiscover(t *testing.T) {
 	}
 }
 
-// envcheck must surface the three things an operator needs before flashing an
-// ECW-line unit: the env is safe to append to, which slot the write goes to,
-// and that a stock unit's missing cloud_id routes it at EnGenius Cloud.
-func TestEnvcheckEcw336(t *testing.T) {
-	fixture := filepath.Join("..", "..", "internal", "hood", "testdata", "ecw336-printenv.txt")
+// envcheck must surface the three things an operator needs before flashing: the
+// env is safe to append to, which slot the write goes to, and that a stock
+// unit's missing cloud_id routes it at EnGenius Cloud.
+func TestEnvcheckReportsSlotAndControllerMode(t *testing.T) {
+	fixture := filepath.Join("..", "..", "internal", "hood", "testdata", "ews377fit-printenv.txt")
 	code, out, errout := runCap("envcheck", fixture)
 	if code != 0 {
-		t.Fatalf("envcheck ECW336: code=%d out=%q err=%q", code, out, errout)
+		t.Fatalf("envcheck: code=%d out=%q err=%q", code, out, errout)
 	}
 	for _, want := range []string{
 		"COMPLETE",
-		"hw_id=01010123",
+		"hw_id=0101012B",
 		"running FW1",
 		"flash target FW2",
 		"fw_setenv active_fw 1",

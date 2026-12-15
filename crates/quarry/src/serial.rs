@@ -98,14 +98,14 @@ pub fn validate_serial(s: &str) -> bool {
 /// Known 3-char model codes (serial positions 5–7) and the model each maps to.
 ///
 /// **The codes are not all `X`-prefixed.** The ap-hk07 line happens to use
-/// `X4n`, which made `X__` look like the rule; the ECW336's code is `E4T`
-/// (read off a real unit's env `snextra`, and matching the EPC model table), so
-/// nothing here may assume a leading `X`.
+/// `X4n`, which made `X__` look like the rule, but `C21`, `G21` and others are
+/// counter-examples from the same table — so nothing here may assume a leading
+/// `X`.
 ///
 /// Source: an EnGenius Private Cloud 1.10.0 `models` collection
 /// (`/app/default-data/models.json` in `epc-api`) — the controller's own values,
-/// not guesses. `X42`, `X44`, `X45` and `E4T` are additionally confirmed against
-/// real hardware serials.
+/// not guesses. `X42`, `X44` and `X45` are additionally confirmed against real
+/// hardware serials.
 ///
 /// **A code is not unique across eras.** The stock firmware's legacy
 /// `snconverter.sh` table names `X25` EWS330AP and `CCE` ENS620EXT, where the
@@ -119,7 +119,6 @@ pub const MODEL_CODES: &[(&str, &str)] = &[
     ("C42", "EWS375-FIT"),
     ("CC2", "ENH1350EXT"),
     ("CCE", "ECW160"),
-    ("E4T", "ECW336"),
     ("G21", "EWS7928P-FIT"),
     ("G2F", "EWS7928FP-FIT"),
     ("G41", "EWS7952P-FIT"),
@@ -197,8 +196,8 @@ pub fn model_name(code: &str) -> Option<&'static str> {
 }
 
 /// The vendor's own **legacy** product-name → code table, transcribed from
-/// `modelCode()` in `/usr/sbin/snconverter.sh` (byte-identical in Cloud6E
-/// ECW336 1.8.118-12 and Fit6 EWS377-FIT 1.1.65-2 images). It covers only the
+/// `modelCode()` in `/usr/sbin/snconverter.sh` (byte-identical across the
+/// Fit6 EWS377-FIT 1.1.65-2 and ECW cloud images). It covers only the
 /// ezMaster-era products whose 9-char serials were migrated to the current
 /// format, which is why half of these have no entry in [`MODEL_CODES`] at all.
 ///
@@ -362,11 +361,11 @@ pub fn make_snextra(prefix: &str, model_code3: &str, suffix4: &str) -> Result<St
 /// Real FIT units store `snextra` as the 12-char serial followed by 8 `*`
 /// (12 + 8 = 20), so trailing `*` is accepted; `*` anywhere inside the body is not.
 ///
-/// **ECW336 caveat:** on the one unit whose env was captured, `snextra` read as
-/// the bare 12-char serial and the `*` padding was not confirmed. Rather than
-/// loosen the length rule on a single observation, validate an ECW336 env value
-/// with [`validate_serial`] and read its code with [`model_code`] (which works
-/// on any string of 7+ chars) instead of calling this.
+/// **Not every line pads.** At least one SKU outside this board family stored
+/// `snextra` as the bare 12-char serial. Rather than loosen the length rule for
+/// it, validate such a value with [`validate_serial`] and read its code with
+/// [`model_code`] (which works on any string of 7+ chars) instead of calling
+/// this.
 pub fn validate_snextra(s: &str) -> bool {
     let body = s.trim_end_matches('*');
     s.len() == SNEXTRA_LEN
@@ -446,7 +445,7 @@ mod tests {
         }
     }
 
-    // The vendor's own script, run on the ECW336's extracted rootfs, turns
+    // The vendor's own script, run on an extracted stock rootfs, turns
     // `228001234 EWS377APv3` into `2280X441DL2L`. This is parity with that
     // output, not with our own re-derivation of it.
     #[test]
@@ -461,8 +460,10 @@ mod tests {
         ));
 
         // Fails closed where the vendor emits the placeholder `XXX`.
-        assert_eq!(code_for_model_name("ECW336"), Some("E4T")); // current table
+        assert_eq!(code_for_model_name("ECW120"), Some("C21")); // current table
         assert_eq!(code_for_model_name("NoSuchAP"), None);
+        // Moved out: the ECW336 is another board, and its serials went with it.
+        assert_eq!(code_for_model_name("ECW336"), None);
         // Shape errors rather than silent truncation.
         assert!(convert_legacy_serial("22800123", "X44").is_err()); // 8 chars
         assert!(convert_legacy_serial("22X001234", "X44").is_err()); // bad month
@@ -541,25 +542,25 @@ mod tests {
         assert!(!validate_snextra(&"*".repeat(SNEXTRA_LEN)));
     }
 
-    // The ECW336's model code is `E4T` — not `X__`. Its real serial lives in
-    // the u-boot env `snextra` and is NOT published here (identity: the EPC
-    // pre-shared key is derived from mac+serial); this is a synthetic stand-in
-    // with the same shape. The Code27 check math was confirmed against the real
-    // 12-char value on hardware, so no separate alphabet is needed for ECW.
+    // Model codes are not all `X`-prefixed, and the lookup must not assume it.
+    // Serials themselves are identity material (the controller pre-shared key is
+    // derived from mac+serial), so every value here is a synthetic stand-in with
+    // the right shape, never a real unit's.
     #[test]
-    fn ecw336_model_code_is_not_x_prefixed() {
-        assert_eq!(model_name("E4T"), Some("ECW336"));
-        assert_eq!(model_name("e4t"), Some("ECW336"));
+    fn model_codes_are_not_all_x_prefixed() {
+        assert_eq!(model_name("C21"), Some("ECW120"));
+        assert_eq!(model_name("c21"), Some("ECW120"));
         assert_eq!(model_name("X45"), Some("EWS377-FIT"));
         assert_eq!(model_name("ZZZ"), None);
+        // The ECW336's `E4T` moved out with the rest of that board.
+        assert_eq!(model_name("E4T"), None);
 
-        let serial = make_serial("2290", "E4T", "0001").unwrap();
+        let serial = make_serial("2290", "C21", "0001").unwrap();
         assert!(validate_serial(&serial));
-        assert_eq!(model_code(&serial).unwrap(), "E4T");
-        // A bare 12-char serial is what an ECW336 env held: too short for
-        // validate_snextra, but the model code is still readable.
+        assert_eq!(model_code(&serial).unwrap(), "C21");
+        // A bare 12-char serial is too short for validate_snextra, but the model
+        // code is still readable.
         assert!(!validate_snextra(&serial));
-        assert_eq!(model_code(&serial).unwrap(), "E4T");
         // And the padded form a 20-char field would carry.
         assert!(validate_snextra(&format!("{serial}********")));
     }

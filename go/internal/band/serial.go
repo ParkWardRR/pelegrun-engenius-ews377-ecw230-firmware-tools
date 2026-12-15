@@ -84,8 +84,8 @@ func ModelCode(s string) (string, error) {
 // Mirrors quarry's serial::MODEL_CODES.
 //
 // The codes are NOT all X-prefixed: the ap-hk07 line uses X4n, which made `X__`
-// look like the rule, but the ECW336's code is E4T (read off a real unit's env
-// snextra and matching the EPC model table). Nothing may assume a leading X.
+// look like the rule, but C21, G21 and others in this same table are
+// counter-examples. Nothing may assume a leading X.
 var ModelCodes = map[string]string{
 	"C21": "ECW120",
 	"C2W": "ECW115",
@@ -93,7 +93,6 @@ var ModelCodes = map[string]string{
 	"C42": "EWS375-FIT",
 	"CC2": "ENH1350EXT",
 	"CCE": "ECW160",
-	"E4T": "ECW336",
 	"G21": "EWS7928P-FIT",
 	"G2F": "EWS7928FP-FIT",
 	"G41": "EWS7952P-FIT",
@@ -170,8 +169,8 @@ func ModelName(code string) (string, bool) {
 }
 
 // LegacyModelCodes is the vendor's own legacy product-name -> code table,
-// transcribed from modelCode() in /usr/sbin/snconverter.sh (byte-identical in
-// Cloud6E ECW336 1.8.118-12 and Fit6 EWS377-FIT 1.1.65-2 images). It covers
+// transcribed from modelCode() in /usr/sbin/snconverter.sh (byte-identical
+// across the Fit6 EWS377-FIT 1.1.65-2 and ECW cloud images). It covers
 // only the ezMaster-era products whose 9-char serials were migrated to the
 // current format, which is why half of these have no ModelCodes entry.
 //

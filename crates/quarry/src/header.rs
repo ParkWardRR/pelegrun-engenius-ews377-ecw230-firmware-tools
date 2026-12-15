@@ -59,8 +59,10 @@ pub fn parse_key(s: &str) -> Result<Key, Error> {
 /// `ews377ap-all` line, and `285` ECW230S (a related cloud AP with an extra
 /// scanning radio — labelled, but NOT a verified cross-flash target).
 ///
-/// `291` ECW336 is the odd one out: same Senao container, same IPQ8072A
-/// silicon, **different board** — see [`Board`].
+/// `291` ECW336 is carried for one reason only: so a re-head involving it can be
+/// **refused**. It is the same Senao container and the same IPQ8072A silicon on a
+/// different board — see [`Board`]. Its own tooling is
+/// [engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Product {
     Ews377ApV2, // 182
@@ -130,19 +132,17 @@ impl Product {
 /// between SKUs that share a board; across boards it produces an image that can
 /// boot into the wrong hardware description.
 ///
-/// Read `compatible`, never the FIT config slot name and never the DT `model`
-/// string: a live ECW336 boots out of a slot *named* `config@hk07` and its
-/// `model` reads `IPQ8074/AP-HK07`, both stale Senao labels that the EWS377-FIT
-/// carries too. The machine-readable ids are what differ.
+/// Read `compatible`, never a FIT config slot name and never the DT `model`
+/// string: both are stale Senao labels that more than one board carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Board {
     /// `qcom,ipq8074-ap-hk07` — EWS377AP v3 · EWS377-FIT · ECW230v3.
     ApHk07,
-    /// `qcom,ipq8074-ap-hk01-c6`, `qcom,ipq8074-hk01` — the ECW336. Same
-    /// IPQ8072A silicon as ap-hk07 (`qcom,msm-id = <0x156 0x185>`), different
-    /// board: ethernet on `dp4`+`dp5` instead of `dp5`+`dp6`, an Aquantia 10G
-    /// PHY whose firmware loads from `0:ETHPHYFW`, and a QCN9074 6 GHz Pine
-    /// card on PCIe RC0 that the ap-hk07 DTS knows nothing about.
+    /// `qcom,ipq8074-ap-hk01-c6` — the ECW336. Same IPQ8072A silicon as
+    /// ap-hk07, different board (ethernet on `dp4`+`dp5` instead of
+    /// `dp5`+`dp6`, an Aquantia 10G PHY, a QCN9074 6 GHz card). Present here
+    /// only so a re-head across it is refused; the board's own tooling is
+    /// [engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools).
     ApHk01C6,
     /// Board not established for this SKU (no DTB diffed).
     Unknown,
@@ -327,8 +327,8 @@ pub fn rehead_with_key(
 ///
 /// Only for a deliberate experiment on a recoverable A/B slot with UART
 /// attached: the payload still carries the donor board's DTS, so the unit can
-/// come up with the wrong ethernet topology (on the ECW336, no uplink at all)
-/// while reporting the target model.
+/// come up with the wrong ethernet topology — on another board, with no uplink
+/// at all — while reporting the target model.
 pub fn rehead_cross_board_with_key(
     data: &mut [u8],
     new_product_id: u32,
@@ -514,7 +514,7 @@ mod tests {
     }
 
     #[test]
-    fn ecw336_is_a_known_product_on_its_own_board() {
+    fn the_foreign_board_is_known_well_enough_to_be_refused() {
         let p = Product::from_id(291);
         assert_eq!(p, Product::Ecw336);
         assert_eq!(p.id(), 291);

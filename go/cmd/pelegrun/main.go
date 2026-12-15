@@ -22,7 +22,7 @@ import (
 )
 
 // Version is stamped via -ldflags "-X main.Version=...".
-var Version = "0.6.0"
+var Version = "0.7.0"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -309,7 +309,7 @@ const usageText = "pelegrun — cross-flash & recover EnGenius/Senao IPQ807x APs
 	"  pelegrun envcheck [file|-] [--strict]                  hood env completeness gate, A/B slot + controller mode\n" +
 	"                                                         (--strict also needs rootfsname)\n" +
 	"  pelegrun redact  [file|-] [--mac] [--value S]...       scrub secrets from a bundle/log\n\n" +
-	"Model codes: X44 EWS377AP v3 · X45 EWS377-FIT · X42 ECW230v3 · E4T ECW336 (not all are X-prefixed).\n" +
+	"Model codes: X44 EWS377AP v3 · X45 EWS377-FIT · X42 ECW230v3 (not all are X-prefixed).\n" +
 	"Image re-head and the SKU/board table ship as the quarry binary (Rust): `quarry products`.\n" +
 	"Unofficial; hardware you own only.\n"
 
@@ -320,12 +320,9 @@ const planText = "Safety ladder (why UART is usually unnecessary):\n\n" +
 	"                          only as a last resort (it erases ethaddr/hw_id/sn/snextra)\n" +
 	"  4. UART TFTP re-flash   truly dead board — pull it back over the wire\n\n" +
 	"Invariants the tool cannot break: write the INACTIVE slot; env is APPEND-ONLY.\n\n" +
-	"Exception — the ECW cloud firmware family (stock ECW336, stock ECW230v3) has no\n" +
-	"usable shell, so rungs 1-2 are unavailable and every env change starts at UART.\n" +
-	"Two things are worse there, not better:\n" +
-	"  · the real MAC exists ONLY in the env (u-boot reports the ART copy invalid and\n" +
-	"    falls back to 00:03:7f:ba:db:ad) — an env erase is permanent identity loss\n" +
-	"  · the Senao boot menu puts `9` (TFTP write bootloader) and `e` (erase env) one\n" +
-	"    keystroke from `4` (the CLI you want). Capture a printenv first.\n" +
-	"What is better: the ECW336's u-boot has a working TFTP recovery path (menu 2),\n" +
-	"which the ap-hk07 units did not.\n"
+	"Exception — the ECW cloud firmware family (stock ECW230v3) has no usable shell,\n" +
+	"so rungs 1-2 are unavailable and every env change starts at UART. Where u-boot\n" +
+	"reports the ART MAC copy invalid, the real MAC exists ONLY in the env, so an\n" +
+	"env erase is permanent identity loss — capture a printenv first, and note that\n" +
+	"the Senao boot menu puts `9` (TFTP write bootloader) and `e` (erase env) one\n" +
+	"keystroke from `4` (the CLI you want).\n"

@@ -2,8 +2,9 @@
 //!
 //! Pure, I/O-free core for **Senao/EnGenius** firmware images on the Qualcomm
 //! IPQ807x line: the `ap-hk07` board behind the EWS377AP v3, EWS377-FIT and
-//! ECW230v3, and the adjacent `ap-hk01-c6` board of the ECW336 (same silicon,
-//! same Senao container, different hardware — see [`header::Board`]).
+//! ECW230v3. The adjacent `ap-hk01-c6` board (the ECW336) is known only so a
+//! re-head across it is refused — see [`header::Board`] — and has its own tools
+//! at <https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools>.
 //!
 //! Two jobs, both deterministic and heavily unit-tested:
 //! - [`header`] — parse/validate the Senao image header and perform the

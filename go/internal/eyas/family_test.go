@@ -17,7 +17,7 @@ func TestFamilyStringAndAccessHint(t *testing.T) {
 		needsUART  bool
 	}{
 		// The cloud family is the one that has to go through UART: on a stock
-		// ECW336 dropbear can be started but every account is refused.
+		// ECW dropbear can be started but every account is refused.
 		{Cloud, "cloud", "UART", true},
 		{EwsLuCI, "ews-luci", "8822", false},
 		{Fit, "fit", "no shell", false},

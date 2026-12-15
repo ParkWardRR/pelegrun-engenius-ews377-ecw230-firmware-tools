@@ -8,21 +8,23 @@ import (
 	"testing"
 )
 
-func loadEcw336(t *testing.T) Env {
+func loadFit(t *testing.T) Env {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("testdata", "ecw336-printenv.txt"))
+	b, err := os.ReadFile(filepath.Join("testdata", "ews377fit-printenv.txt"))
 	if err != nil {
 		t.Fatalf("read fixture: %v", err)
 	}
 	return ParsePrintenv(string(b))
 }
 
-// A stock ECW336 env must pass the gate: this bootloader generation boots
-// without rootfsname, exactly like the EWS377-FIT.
-func TestEcw336EnvIsCompleteWithoutRootfsname(t *testing.T) {
-	e := loadEcw336(t)
+// The A/B selector, the append-only guards and the private-cloud plan, checked
+// against the EWS377-FIT fixture. (These ran against an ECW336 capture until
+// that board moved to its own repo; the logic they cover is not board-specific,
+// so the fixture changed and the assertions did not.)
+func TestEnvIsCompleteWithoutRootfsname(t *testing.T) {
+	e := loadFit(t)
 	if miss := e.Missing(); len(miss) != 0 {
-		t.Errorf("stock ECW336 env should be complete, missing %v", miss)
+		t.Errorf("stock env should be complete, missing %v", miss)
 	}
 	if miss := e.MissingFor(ProfileLegacy); len(miss) == 0 {
 		t.Error("ProfileLegacy should still demand rootfsname")
@@ -33,13 +35,13 @@ func TestEcw336EnvIsCompleteWithoutRootfsname(t *testing.T) {
 	if e.LooksWiped() {
 		t.Error("a healthy env must not look wiped")
 	}
-	if got := e["hw_id"]; got != "01010123" {
-		t.Errorf("hw_id = %q, want 01010123 (vendor 257 + product 291)", got)
+	if got := e["hw_id"]; got != "0101012B" {
+		t.Errorf("hw_id = %q, want 0101012B (vendor 257 + 299, NOT the header's 300)", got)
 	}
 }
 
 func TestActiveAndInactiveSlot(t *testing.T) {
-	e := loadEcw336(t)
+	e := loadFit(t)
 	active, err := e.ActiveSlot()
 	if err != nil || active != SlotA {
 		t.Fatalf("ActiveSlot = %v, %v; want FW1", active, err)
@@ -65,7 +67,7 @@ func TestActiveAndInactiveSlot(t *testing.T) {
 // If active_fw cannot be read, "the inactive slot" is unknown and the plan must
 // fail closed rather than pick one.
 func TestUnknownSlotFailsClosed(t *testing.T) {
-	e := loadEcw336(t)
+	e := loadFit(t)
 	for _, bad := range []string{"", "2", "FW1", "yes"} {
 		e[ABSlotVar] = bad
 		if _, err := e.ActiveSlot(); !errors.Is(err, ErrUnknownSlot) {
@@ -83,7 +85,7 @@ func TestUnknownSlotFailsClosed(t *testing.T) {
 }
 
 func TestPlanSwitchSlotTouchesOnlyActiveFw(t *testing.T) {
-	e := loadEcw336(t)
+	e := loadFit(t)
 	cmd, err := e.PlanSwitchSlot()
 	if err != nil {
 		t.Fatalf("PlanSwitchSlot: %v", err)
@@ -115,7 +117,7 @@ func TestSlotAndCloudPlansRespectTheCompletenessGate(t *testing.T) {
 // cloud_id is absent on a stock unit — the silent default that routes the init
 // at EnGenius Cloud, where force_ac/opt-43/mDNS are never read.
 func TestPrivateCloudGate(t *testing.T) {
-	e := loadEcw336(t)
+	e := loadFit(t)
 	if _, set := e[CloudIDVar]; set {
 		t.Fatal("fixture should model a stock unit, which has no cloud_id")
 	}
@@ -127,8 +129,8 @@ func TestPrivateCloudGate(t *testing.T) {
 		t.Errorf("got %q, want `fw_setenv cloud_id 3`", cmd)
 	}
 
-	// The same write from the bootloader prompt, which is the only console the
-	// cloud firmware family offers.
+	// The same write from the bootloader prompt, the only console the cloud
+	// firmware family offers.
 	ub, err := e.PlanSetUboot(CloudIDVar, CloudIDPrivate)
 	if err != nil {
 		t.Fatalf("PlanSetUboot: %v", err)
@@ -152,7 +154,7 @@ func TestPrivateCloudGate(t *testing.T) {
 // An empty value deletes a u-boot variable, so it stays refused on every path
 // including the new u-boot form.
 func TestUbootPlanKeepsTheAppendOnlyGuards(t *testing.T) {
-	e := loadEcw336(t)
+	e := loadFit(t)
 	if _, err := e.PlanSetUboot(CloudIDVar, ""); !errors.Is(err, ErrEmptyValue) {
 		t.Error("empty value must be refused (it deletes the variable)")
 	}

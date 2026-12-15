@@ -156,7 +156,7 @@ refuse writes; this env still holds identity variables (ethaddr/hw_id/sn/snextra
 
 The required set is `bootcmd`, `active_fw`, `app_part` — what every bootloader
 generation needs (the EWS377-FIT's u-boot 2016.01 V2.1.0 has no `rootfsname`, and
-neither does the ECW336's 2016.01-ECW336 V1.0.0). Pass `--strict` for the older
+neither do the later Senao bootloaders). Pass `--strict` for the older
 u-boot 2.0.0 units to also require `rootfsname`.
 
 On success it echoes `hw_id`/`hw_ver`/`pro_id`/`machid` when present, then the two
@@ -190,9 +190,10 @@ addresses. **Backups are secrets** — see [`SAFETY.md`](../SAFETY.md#backups-ar
 never attach a raw dump to an issue.
 
 Model codes (the 3 chars at serial positions 5–7): `X41` ECW230 · `X42`
-ECW230v3 · `X44` EWS377AP v3 · `X45` EWS377-FIT · `E4T` **ECW336**. Note the
-codes are **not all `X`-prefixed** — the ap-hk07 line's `X4n` codes made that
-look like a rule, and the ECW336's is `E4T`. `pelegrun check` and
+ECW230v3 · `X44` EWS377AP v3 · `X45` EWS377-FIT. Note the codes are **not all
+`X`-prefixed** — the ap-hk07 line's `X4n` codes made that look like a rule, while
+`C21` (ECW120) and `G21` (EWS7928P-FIT) in the same table are not.
+`pelegrun check` and
 `quarry check` name the model for a recognised code and say `unknown code`
 rather than guessing. See the field guide's
 [model-codes](https://github.com/ParkWardRR/engenius-field-guide/blob/main/model-codes.md)
@@ -222,7 +223,9 @@ its MAC is in the bootloader env. `quarry products` lists which SKUs share a
 board, and a SKU whose board has not been established reads `unknown` — the
 guard then stays out of the way rather than pretending to know.
 `--force-cross-board` overrides it, for a deliberate experiment on the inactive
-slot with UART attached.
+slot with UART attached. If the ECW336 is the board you actually have, use
+[its own tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools) instead — they have no re-head at all, because `291`
+is the only SKU on that board.
 
 **OpenWrt-built `senao-factory.bin`.** The OpenWrt `senao-header` build step
 XOR-obfuscates the header with an 8-byte key (`-m` in `ipq807x.mk`,
@@ -252,80 +255,37 @@ across the line): `282` EWS377AP v3 · `300` EWS377-FIT · `284` ECW230v3 are th
 three cross-flash **siblings** (the values you pass to `--to`). Also recognised
 for identification only: `275` ECW230, `182` EWS377AP v2, `285` ECW230S — the
 last is a related cloud AP, **not** a verified cross-flash target — and `291`
-**ECW336**, which is a different board, so it is refused as a `--to` target from
-an ap-hk07 image and vice versa. The parser is regression-tested against real
-firmware with `make test-firmware FW=<dir>`.
-
-The ECW336's `291` is corroborated two ways: the Senao header at `0x08` reads it
-across firmware `1.6.67-1` … `1.8.118-12`, and a live unit's env carries
-`hw_id=01010123` = vendor `0x0101` (257) + `0x0123` (291). That is a rare case of
-`hw_id`'s low half agreeing with `product_id` exactly — on the FIT they are 299
-vs 300 (see below).
+**ECW336**, which is a different board (`ap-hk01-c6`), so it is refused as a
+`--to` target from an ap-hk07 image and vice versa. That board's own tooling,
+bench evidence and recovery notes live in
+[engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools). The parser is
+regression-tested against real firmware with `make test-firmware FW=<dir>`.
 
 ### Hardware variants
 
 `hw_id` and the `product_id` above are **different namespaces** (see below), and
 recovery steps differ by hardware revision:
 
-| | EWS377AP v3 unit (earlier) | EWS377-FIT unit | ECW336 unit |
-|---|---|---|---|
-| board (`compatible`) | `ap-hk07` | `ap-hk07` | **`ap-hk01-c6`** |
-| RAM | 1 GiB | **512 MiB** | 1 GiB |
-| u-boot | 2.0.0, `=>`, 5 s "press a key" | **2016.01 V2.1.0, `IPQ807x#`, boot menu — press `4`** (never `9` / `e`), `bootdelay=2` | **2016.01-ECW336 V1.0.0** (Jun 2022), `IPQ807x#`, same menu — press `4`+CR, ~2 s |
-| MAC source | ART | **u-boot env + `cert`**; ART has placeholders | **env `ethaddr` ONLY** — u-boot reports the ART copy invalid |
-| Stock console | — | **password-protected**; the documented `admin` was rejected on this unit | `askfirst` → `login:`; no known password on a used unit |
-| `rootfsname` env var | present | **absent** (healthy) | **absent** (healthy) |
-| extra partitions | — | `cert`, `userconfig`, `crashdump` (so ART is `mtd12`) | same three, **plus `0:ETHPHYFW`, `0:WIFIFW`/`0:WIFIFW_1`** (ART is `mtd12` here too) |
-| TFTP recovery | none found | none found | **yes — boot-menu option `2`** |
-| uplink PHY | — | — | **Aquantia 10G** (`0x31c3`/`0x1c22`), firmware loaded from `0:ETHPHYFW` |
+| | EWS377AP v3 unit (earlier) | EWS377-FIT unit |
+|---|---|---|
+| board (`compatible`) | `ap-hk07` | `ap-hk07` |
+| RAM | 1 GiB | **512 MiB** |
+| u-boot | 2.0.0, `=>`, 5 s "press a key" | **2016.01 V2.1.0, `IPQ807x#`, boot menu — press `4`** (never `9` / `e`), `bootdelay=2` |
+| MAC source | ART | **u-boot env + `cert`**; ART has placeholders |
+| Stock console | — | **password-protected**; the documented `admin` was rejected on this unit |
+| `rootfsname` env var | present | **absent** (healthy) |
+| extra partitions | — | `cert`, `userconfig`, `crashdump` (so ART is `mtd12`) |
+| TFTP recovery | none found | none found |
 
-Sources: the first physical EWS377-FIT — see the
+Source: the first physical EWS377-FIT — see the
 [hardware variants](https://github.com/ParkWardRR/openwrt-engenius-ews377ap-ecw230-ews377fit/blob/main/docs/hardware-variants.md)
-write-up in the OpenWrt repo — and three ECW336 units on the bench, written up in
-[ECW336-firmware-tools](https://github.com/ParkWardRR/ECW336-firmware-tools).
+write-up in the OpenWrt repo.
 
-Two ECW336 lines in that table are worth repeating because they change what a
-mistake costs:
-
-- **The MAC exists in exactly one place.** u-boot prints
-  `eth0..eth5 MAC Address from ART is not valid` and falls back to the Qualcomm
-  dummy `00:03:7f:ba:db:ad`; the real EnGenius-OUI MAC is only in env `ethaddr`
-  (VAP MACs are `ethaddr`+1/+2/+3). On the FIT an env wipe was recoverable from
-  the `cert` record; here it is **permanent identity loss**. Capture a
-  `printenv` before anything else, and keep it as a secret — the controller
-  pre-shared key is derived from the MAC and serial.
-- **There is a real TFTP recovery path** (boot-menu option `2`, load Linux over
-  TFTP and write flash), which the ap-hk07 units never offered. That makes a bad
-  rootfs recoverable without JTAG — but it does not make the env recoverable,
-  and option `9` right next to it writes the *bootloader*.
-
-### MTD layout (ECW336, 256 MiB Winbond NAND)
-
-From a live unit's `mtdparts`. Resolve by **name**, never index — and note the
-A/B rootfs labels are *slot-relative*:
-
-```
-0:SBL1 1M@0 · 0:MIBIB 1M@0x100000 · 0:QSEE 3M@0x200000 · 0:DEVCFG 512K@0x500000
-0:APDP 512K@0x580000 · 0:RPM 512K@0x600000 · 0:CDT 512K@0x680000
-0:APPSBLENV 512K@0x700000 · 0:APPSBL 6784K@0x780000
-cert 384K@0xe20000 · userconfig 640K@0xe80000 · crashdump 384K@0xf20000
-0:ART 512K@0xf80000
-rootfs 113408K@0x1000000 · 0:WIFIFW 9M@0x7ec0000
-rootfs_1 113408K@0x87c0000 · 0:WIFIFW_1 9M@0xf680000
-0:ETHPHYFW 512K@0xff80000
-```
-
-`0:BOOTCONFIG` / `0:BOOTCONFIG1` **do not exist** on this unit, and the env
-partition is 512K at `0x700000` (not the 256K at `0x40000` that a desk analysis
-of the images suggested).
-
-**The rootfs labels swap with the active slot.** Booted from FW2, u-boot calls
-`0x87c0000` `rootfs` and `0x1000000` `rootfs_1`: `rootfs` always means "the slot
-I am running from", so it is never the write target and `rootfs_1` always is.
-Re-read `/proc/mtd` after a slot switch, and never map a partition name to a
-remembered offset. The backup planner enforces this — it resolves the pair by
-name, requires both to be present exactly once and the same size, and refuses to
-plan a write when it cannot name the spare.
+> The ECW336 column that used to sit beside these moved to
+> [engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools), along with its
+> MTD layout and UART notes. The short version of why: `ap-hk01-c6` keeps its
+> only copy of the MAC in the u-boot env, has an `0:ETHPHYFW` partition these
+> boards do not, and answers at a different console prompt.
 
 ### Identity lives in two places
 
@@ -398,43 +358,10 @@ console header. The recovery steps are:
 - Power-cycling into u-boot stops the stock OS and its Wi-Fi, which matters if the
   unit is on a LAN you care about.
 
-### UART notes for the ECW336 (u-boot 2016.01-ECW336 V1.0.0)
-
-On this family UART is not the fallback, it is the **only** way in: the ECW
-cloud firmware exposes no usable shell, so `pelegrun discover` reports
-`needs_uart=true` and every env change starts here.
-
-- **The prompt is `IPQ807x# `, not the ap-hk07 `(IPQ) #`.** A bare CR at the
-  prompt returns exactly `\r\r\n\rIPQ807x# `. Any expect pattern, marker regex
-  or script matching on `(IPQ)` will silently never fire on this unit — that
-  one difference costs a whole session if you don't know it.
-- **Press `4`+CR for the CLI.** The ~2 s countdown is short, and a bare `4`
-  with no CR does *not* select the item. `9` (TFTP write **bootloader**) and
-  `e` (**erase env**) sit on the same menu; `e` on this model is permanent
-  identity loss, so treat both as unreachable keys rather than things to be
-  careful around. 115200 8N1 on `ttyMSM0` / `serial@78B3000`; GND↔GND, RX↔TX,
-  TX↔RX, and **do not wire VCC** on a PoE-powered unit.
-- **Run exactly one reader on the tty.** Two readers split the byte stream and
-  neither copy is a valid log — and the failure *looks* like a loose wire:
-  captures come back ~25 % complete with 16–24 byte dropouts, while a
-  printable-byte ratio still reads 100 % because dropped bytes vanish rather
-  than corrupt. `lsof` missed the character device; enumerate real FD holders
-  through `/proc/*/fd`.
-- **Prove a slot switch before you trust it.** `setenv active_fw <n>` alone is
-  RAM-only and a power cycle reverts it; it takes `saveenv` to persist. The
-  same cuts the other way as a safety feature: you can test which slot boots
-  without committing anything.
-- **Check the clock before blaming identity.** A self-hosted controller rejects
-  a check-in whose header timestamp is more than ~900 s stale with a distinct
-  timestamp error — not the 404 an unknown serial gets. An env wipe resets the
-  clock, so this turns up right after the sessions where you least want a red
-  herring.
-- **Scan for an open BSS after every flash or reset.** A factory-default ECW AP
-  brings up the Multi-AP/mesh onboarding temp WDS link as an **unencrypted**
-  BSS (no Privacy bit, no RSN) alongside the secured one, on a hidden SSID —
-  and a hidden SSID is not security. Parse a scan for blocks with no
-  `RSN:`/`WPA:` rather than eyeballing SSID names, and match the unit's own MAC
-  *and* its locally-administered variants.
+> **A different board, a different console.** The ECW336's notes — the
+> `IPQ807x# ` prompt that never matches `(IPQ) #`, the `4`+CR boot menu, the
+> TFTP recovery at option `2`, and the env that is the only copy of the MAC —
+> are in [engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools).
 
 See [`../SAFETY.md`](../SAFETY.md) and the field guide's
 [cross-flash walkthrough](https://github.com/ParkWardRR/engenius-field-guide/blob/main/crossflash-ews377apv3-walkthrough.md)

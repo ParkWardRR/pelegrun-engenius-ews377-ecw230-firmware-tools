@@ -37,10 +37,10 @@ var LegacyBootVars = []string{"rootfsname"}
 // that still has them (the stock cloud_guard cross-checks them against the
 // `cert` partition).
 //
-// On some units the env is the ONLY copy. An ECW336 prints
+// On some units the env is the ONLY copy. Where u-boot prints
 // `eth0..eth5 MAC Address from ART is not valid` at boot and falls back to the
-// Qualcomm dummy 00:03:7f:ba:db:ad, so its real EnGenius-OUI MAC exists nowhere
-// but `ethaddr` here — erasing the env is permanent identity loss, not a
+// Qualcomm dummy 00:03:7f:ba:db:ad, the unit's real EnGenius-OUI MAC exists
+// nowhere but `ethaddr` here — erasing the env is permanent identity loss, not a
 // recoverable reset. Capture a printenv before touching anything.
 var IdentityVars = []string{"ethaddr", "hw_id", "sn", "snextra"}
 

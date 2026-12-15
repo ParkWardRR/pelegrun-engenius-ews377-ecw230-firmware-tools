@@ -74,7 +74,7 @@ func TestMigrationSerials(t *testing.T) {
 	}
 }
 
-// The vendor's own script, run on the ECW336's extracted rootfs, turns
+// The vendor's own script, run on an extracted stock rootfs, turns
 // `228001234 EWS377APv3` into `2280X441DL2L`. Parity with that output.
 func TestLegacyConversionMatchesTheVendorScript(t *testing.T) {
 	code, ok := CodeForModelName("EWS377APv3")

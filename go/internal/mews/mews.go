@@ -6,10 +6,10 @@
 // ART is read-only-backup, never write.
 //
 // MTD partition indices are NOT stable across units/firmware (the EWS377-FIT has
-// extra cert/userconfig/crashdump partitions, so ART is mtd12 there, mtd11 on the
-// EWS377AP v3; the ECW336 carries those plus 0:ETHPHYFW and lands on mtd12 too).
-// Partitions are therefore resolved BY NAME from /proc/mtd and the plan fails
-// closed unless each critical name matches exactly once.
+// extra cert/userconfig/crashdump partitions, so ART is mtd12 there and mtd11 on
+// the EWS377AP v3; boards outside this family add more still). Partitions are
+// therefore resolved BY NAME from /proc/mtd and the plan fails closed unless
+// each critical name matches exactly once.
 //
 // Names are not positional either: the A/B rootfs labels are slot-relative and
 // swap with the active slot. See RunningRootfs / SpareRootfs.
@@ -91,12 +91,6 @@ var specs = []partitionSpec{
 	// for restore, but a secret. userconfig can hold credentials.
 	{slug: "cert", names: []string{"cert"}, secret: true},
 	{slug: "userconfig", names: []string{"userconfig"}, secret: true},
-	// ETHPHYFW is the Aquantia 10G PHY's firmware, present on the ECW336
-	// (ap-hk01-c6) and absent on ap-hk07. u-boot CRC-checks and loads it before
-	// the uplink works at all, so on a unit that has one it is worth saving:
-	// without a good copy there is no network to recover over. Optional, so the
-	// plan still resolves on boards that don't carry it.
-	{slug: "ethphyfw", names: []string{"0:ethphyfw", "ethphyfw"}},
 }
 
 // Plan returns the layout-independent capture plan, for display. Real commands
@@ -183,8 +177,8 @@ func specFor(a Artifact) partitionSpec {
 // The A/B rootfs partition names, as /proc/mtd and u-boot's mtdparts report
 // them. These labels are **slot-relative, not positional**: on a unit booted
 // from FW2 the FW2 rootfs is the one called `rootfs` and the FW1 one is called
-// `rootfs_1` — the names swap with the active slot. Verified on an ECW336,
-// where `rootfs` sat at 0x1000000 booted from FW1 and at 0x87c0000 booted from
+// `rootfs_1` — the names swap with the active slot. Verified on hardware: the
+// same partition sat at 0x1000000 booted from FW1 and at 0x87c0000 booted from
 // FW2.
 //
 // Two consequences, both of them bite:

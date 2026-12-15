@@ -22,17 +22,17 @@ impossible, but firmware work is never zero-risk. Read this before you use it.
   config + hashes) first. Partitions are resolved **by name** from `/proc/mtd`,
   never by index — indices differ between units (the EWS377-FIT has extra
   `cert`/`userconfig`/`crashdump` partitions, so ART is `mtd12` there and `mtd11`
-  on the EWS377AP v3; the ECW336 has those three plus `0:ETHPHYFW` and
-  `0:WIFIFW`/`0:WIFIFW_1`). The plan fails closed if a critical name is missing
-  or ambiguous, and dumps are named by partition + size, not `mtdN`.
+  on the EWS377AP v3; boards outside this family add more still). The plan fails
+  closed if a critical name is missing or ambiguous, and dumps are named by
+  partition + size, not `mtdN`.
 - **A name is not a position either.** The A/B rootfs labels are *slot-relative*:
   `rootfs` always means the slot currently booted and `rootfs_1` the spare, so
   they swap after a slot switch. Re-read `/proc/mtd` after one, and never map a
-  partition name to a remembered offset — on an ECW336 `rootfs` was `0x1000000`
-  booted from FW1 and `0x87c0000` booted from FW2.
+  partition name to a remembered offset — on hardware the same partition read
+  `0x1000000` booted from FW1 and `0x87c0000` booted from FW2.
 - Treat **ART** (calibration + factory MACs) as **read-only** — never write it.
-  And do not assume it *has* the MACs: an ECW336's u-boot reports the ART copy
-  invalid, so there the env is the only copy (see below).
+  And do not assume it *has* the MACs: on some boards u-boot reports the ART copy
+  invalid, which makes the bootloader env the only copy of the unit's identity.
 - Keep pristine, unpatched stock images as your rollback path.
 - For the first flash on a new model, keep a UART adapter attached. Recovery
   differs by hardware revision (the EWS377-FIT's u-boot 2.1.0 has a boot menu,
@@ -42,34 +42,14 @@ impossible, but firmware work is never zero-risk. Read this before you use it.
 - **Identity vars:** never `env default -a` a unit that still has `ethaddr` /
   `hw_id` / `sn` / `snextra`; restore from the saved `printenv` backup instead.
 
-## On the ECW336, the env is the only copy of the MAC
-A stock ECW336 boots with `eth0..eth5 MAC Address from ART is not valid` and
-falls back to the Qualcomm dummy `00:03:7f:ba:db:ad`. Its real EnGenius-OUI MAC
-lives **only** in env `ethaddr` (the VAP MACs are `ethaddr`+1/+2/+3). On the FIT
-an env wipe was recoverable from the `cert` record; here it is permanent
-identity loss, and the controller pre-shared key is derived from the MAC and
-serial, so losing them loses adoption too.
-
-Consequences for how you work on one:
-
-- **Capture a `printenv` before anything else**, and treat it as a secret (see
-  below) — it is the only backup of the unit's identity that exists.
-- The Senao boot menu puts `9` (TFTP write **bootloader**) and `e` (**erase
-  env**) one keystroke from `4`, the CLI you actually want — and `4` needs a
-  CR, within a ~2 s countdown. Treat `9`/`e` as keys that do not exist.
-- There is no network path to the env on this firmware line: the ECW cloud
-  builds expose no usable shell (`pelegrun discover` reports
-  `needs_uart=true`), so rungs 1–2 of `pelegrun plan` are unavailable and every
-  change starts at UART.
-- What *is* better than the ap-hk07: its u-boot has a working TFTP recovery path
-  (boot-menu option `2`), so a bad rootfs is recoverable over the wire.
-
 ## The console header pin order differs between these boards
 A harness that works on one target can be silently backwards on the next. The
 EWS377-FIT and EWS377AP v3 both expose 4 pads **`V G T R`** (the FIT marks the
-`V` end with a silkscreen arrow; the v3 silkscreens the header `J2 UART`), and
-the **ECW336's order is mirrored relative to them**. Moving a harness between
-boards "in the same orientation" wires RX and TX to GND and VCC instead.
+`V` end with a silkscreen arrow; the v3 silkscreens the header `J2 UART`) — but
+**the order is per board**, and at least one EnGenius board in the next drawer
+along is mirrored relative to these. Moving a harness between boards "in the
+same orientation" wires RX and TX to GND and VCC instead. Read the silkscreen
+every time you change model.
 
 Confirmed on hardware 2026-11-23: an EWS377-FIT in that state recorded
 **`rx 1 B` against `tx 800 B`** across a full reboot cycle — no bootloader

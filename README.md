@@ -7,10 +7,10 @@ points (EWS377AP v3 · EWS377-FIT · ECW230v3 · IPQ807x) over the network — n
 UART required. One-field firmware re-head, Code27 serial provisioning,
 bootloader env safety gate, and firmware family fingerprinting. Rust + Go.
 
-Also knows the **ECW336** (`ap-hk01-c6`, Wi-Fi 6E): its SKU id, model code, MTD
-layout, A/B selector and controller gate, plus the guard that stops you
-re-heading an image onto the wrong board. That one is a **UART** job, not a
-network one — [see below](#related-hardware-the-ecw336-and-why-its-path-is-not-network-only).
+It knows of the **ECW336** for exactly one reason: to refuse it. That SKU
+(`291`) is a different board — [see below](#not-this-board-the-ecw336) — and its
+own tooling is
+[engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools).
 
 [![License: Blue Oak 1.0.0](https://img.shields.io/badge/License-Blue_Oak_1.0.0-0a7bbb.svg)](LICENSE)
 [![CI: local](https://img.shields.io/badge/CI-local%20(make%20ci)-informational.svg)](Makefile)
@@ -93,99 +93,47 @@ Two rules keep a failed flash recoverable over the network:
 wiped bootloader env, a rootfs that won't boot, or a first flash of an unproven
 model as a safety net. **Plus one firmware-line exception** — see below.
 
-## Related hardware: the ECW336, and why its path is not network-only
+## Not this board: the ECW336
 
-The **ECW336** (Wi-Fi 6E tri-band) shares this generation's **SoC — IPQ8074** —
-and its Senao container is byte-identical in construction (same XOR key
-`783c9ecf67b359ac`, same plaintext header), so the image-side tooling here reads
-and patches its firmware fine.
-
-It is **not** the same *board*, though — and the labels actively mislead here.
-The DTB a live ECW336 boots sits in the config slot *named* `hk07` and even
-carries `model = "…IPQ8074/AP-HK07"`, but its machine-readable id says
-otherwise:
+The **ECW336** (Wi-Fi 6E) shares this generation's SoC and a byte-identical
+Senao container — same XOR key, same header — so this tool can *read* its
+firmware fine. It is **not** the same board, and the labels actively mislead:
+the DTB a live ECW336 boots sits in a config slot *named* `hk07` and even
+carries `model = "…IPQ8074/AP-HK07"`, while its machine-readable id says
 
 ```
 compatible = qcom,ipq8074-ap-hk01-c6, qcom,ipq8074-hk01, qcom,ipq8074
 ```
 
 Senao writes its own board content into a generic QSDK slot (the stock kernel
-ships ~25 of them), so **neither the slot name nor the `model` string is an
-identity** — that same `AP-HK07` model string appears in the EWS377-FIT's DTB.
-**Read `compatible`**, as OpenWrt's `board_detect` does: this unit is
-`ap-hk01-c6`. Qualcomm's own `firmware_rdp_feature.ini` (shipped in the
-ECW336's wifi-firmware volume) agrees — it has a
-`#HK01-C6 - Pine RDPs : Pine6G + HK(2G+5G) in HK01 platform` section and **no
-`ap-hk07` entry at all**.
+ships ~25 of them), so neither the slot name nor the `model` string is an
+identity — that same `AP-HK07` string appears in the EWS377-FIT's DTB. **Read
+`compatible`**, as OpenWrt's `board_detect` does. `machid` will not separate
+them either: both report `machid=0x8010006`, differing only in `hw_id`
+(`01010123` vs `0101012B`).
 
-Note `machid` won't separate them either: the ECW336 and an EWS377-FIT both
-report `machid=0x8010006`, differing only in `hw_id` (`01010123` vs
-`0101012B`). Same slot selected, different board content inside it.
+So `quarry rehead` **refuses** 291 in either direction, and that is all this
+repo has to say about it. The tooling, the bench evidence, the NAND layout, the
+`E4T` serial code and the UART notes live in
+**[engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools)**.
 
-Its 6 GHz radio is a **separate QCN9074 over PCIe** (`QCN9000_PCI0`) — Qualcomm
-Pine PN02-class — not part of the HK01 host. (The `C6` is board revision 6; it
-has nothing to do with 6 GHz, and there is no "6E HK01".) So treat the ECW336 as
-*same SoC, adjacent board, extra radio* — not a drop-in sibling.
-
-What does **not** transfer is the network-only workflow, and the reason is the
-*firmware line*, not the board:
+One thing from that work does apply here, because it is about the *firmware
+line* rather than the board:
 
 | firmware line | remote shell | consequence |
 |---|---|---|
 | FIT / EWS builds (what this tool targets) | **SSH on port 8822**, works | conversion is network-only, as documented above |
-| ECW cloud builds (stock ECW336, stock ECW230v3) | **none usable** | UART needed for env changes |
+| ECW cloud builds (stock ECW230v3, stock ECW336) | **none usable** | UART needed for env changes |
 
-On a stock ECW336 (`1.8.118-12`), `POST /api/mgm/ssh {"enable":true}` really does
-start dropbear — port 22 opens and answers `SSH-2.0-dropbear`, which is already
-better than older ap-hk07 managed builds where the daemon never started at all.
-But **every login is refused**: `root` → `"Not support for root account."`,
-`admin` → likewise. It is not a passwd problem (`/etc/passwd` gives both uid 0
-and `/bin/ash`) and there is no second port — `/etc/config/dropbear` ships
-`Port '22'` with `RootPasswordAuth 'on'`, which is why the password prompt is
-accepted and the *account* is then rejected.
-
-Practical upshot if you point this tool at an ECW-line device still on cloud
-firmware: **budget a UART session.** Adoption onto a private controller also
-needs the u-boot env `cloud_id=3` (the ECW-specific gate; `force_ac` and mDNS
-are not substitutes until that is set). Full write-ups:
-
-- [ECW336-firmware-tools](https://github.com/ParkWardRR/ECW336-firmware-tools)
-  — the no-brick flash, reproduced on three units, and EPC adoption
-- [engenius-field-guide → `ecw-private-cloud-mode`](https://github.com/ParkWardRR/engenius-field-guide/blob/main/ecw-private-cloud-mode.md)
-  — the `cloud_id` mechanism and check-in status codes
-
-The two invariants above hold unchanged on that hardware — they were, if
-anything, re-confirmed by it: the ECW336 keeps its **only** copy of `ethaddr`,
-`sn`, `snextra` and `hw_id` in the bootloader env (u-boot reports the ART copy
-invalid and falls back to the Qualcomm dummy `00:03:7f:ba:db:ad`), so an erased
-or hand-rebuilt env there is permanent identity loss.
-
-### What the tool knows about it
-
-Three units on the bench turned the ECW336 from a hypothesis into facts the code
-now carries:
-
-| | what it is | where |
-|---|---|---|
-| SKU id | `291`, corroborated by env `hw_id=01010123` (vendor 257 + 291) | `quarry inspect`, `quarry products` |
-| board | `ap-hk01-c6` — cross-board re-heads refused | `quarry rehead` |
-| model code | `E4T` (not `X__`) | `pelegrun check`, `quarry check` |
-| A/B selector | env `active_fw` (`0`=FW1, `1`=FW2); `app_part` is not it | `pelegrun envcheck` |
-| controller gate | env `cloud_id=3` = private cloud | `pelegrun envcheck` |
-| shell | none usable → `needs_uart=true` | `pelegrun discover` |
-| partitions | `cert`/`userconfig`/`crashdump` + `0:ETHPHYFW`; ART is `mtd12` | backup planner |
-
-Two of those are traps rather than features. **The A/B rootfs labels are
-slot-relative:** `rootfs` always names the slot you are *running from* and
-`rootfs_1` the spare, so the labels swap after a slot switch and a remembered
-offset writes the live slot. And the recovery picture is genuinely mixed — the
-ECW336's u-boot *does* have a working TFTP recovery path (boot-menu option `2`),
-which the ap-hk07 units never offered, but option `9` beside it writes the
-bootloader and `e` erases the env that holds the unit's only MAC. The boot menu
-wants `4`+CR within ~2 s; a bare `4` does not select it, and the prompt is
-`IPQ807x# `, so anything matching on the ap-hk07's `(IPQ) #` will never fire.
-
-Details and the per-unit procedure: [`docs/USAGE.md`](docs/USAGE.md#uart-notes-for-the-ecw336-u-boot-201601-ecw336-v100).
+On a stock ECW cloud build, `POST /api/mgm/ssh {"enable":true}` really does start
+dropbear — port 22 opens and answers `SSH-2.0-dropbear` — but every login is
+refused: `root` → `"Not support for root account."`, `admin` → likewise. It is
+not a passwd problem (`/etc/passwd` gives both uid 0 and `/bin/ash`) and there is
+no second port. Point this tool at an ECW-line device still on cloud firmware
+and you should budget a UART session; adoption onto a private controller also
+needs the u-boot env `cloud_id=3` (`force_ac` and mDNS are not substitutes until
+that is set). See
+[engenius-field-guide → `ecw-private-cloud-mode`](https://github.com/ParkWardRR/engenius-field-guide/blob/main/ecw-private-cloud-mode.md).
 
 ## Quick start
 
@@ -222,16 +170,16 @@ $ pelegrun redact bundle.txt --mac --value <serial>
 $ pelegrun
 ```
 
-**Product ids:** `282` EWS377AP v3 · `300` EWS377-FIT · `284` ECW230v3 · `291` ECW336 · `275` ECW230 · `182` EWS377AP v2 · `285` ECW230S.
-**Model codes:** `X44` EWS377AP v3 · `X45` EWS377-FIT · `X42` ECW230v3 · `E4T` ECW336 — **not all are `X`-prefixed.**
+**Product ids:** `282` EWS377AP v3 · `300` EWS377-FIT · `284` ECW230v3 · `275` ECW230 · `182` EWS377AP v2 · `285` ECW230S — plus `291` ECW336, known only so it can be refused.
+**Model codes:** `X44` EWS377AP v3 · `X45` EWS377-FIT · `X42` ECW230v3 — and they are **not all `X`-prefixed** (`C21` ECW120, `G21` EWS7928P-FIT …), so nothing here assumes a leading `X`.
 `hw_id` in the u-boot env (e.g. `0101012B` on the FIT: vendor `0x0101` + `0x012B`=299) is a
 *different* number from the header `product_id` (300) — see
 [`docs/USAGE.md`](docs/USAGE.md#hw_id-vs-product_id-open-data-request-8).
 
 `quarry products` prints the SKU → board → model-code table, and **`quarry
 rehead` refuses to patch an image across boards**: `282`/`300`/`284` are one
-board, `291` is another, and a re-head rewrites only the SKU gate — the payload
-keeps the donor's device tree either way.
+board, the ECW336's `291` is another, and a re-head rewrites only the SKU gate —
+the payload keeps the donor's device tree either way.
 
 ## Install
 

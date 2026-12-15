@@ -15,7 +15,7 @@ type Family int
 const (
 	Unknown Family = iota
 	EwsLuCI        // ezMaster/EnSky EWS firmware — LuCI web, SSH exec on :8822
-	Cloud          // ECW cloud firmware (ECW230v3, ECW336) — React GUI + JSON API
+	Cloud          // ECW cloud firmware (ECW230v3) — React GUI + JSON API
 	Fit            // EWS377-FIT firmware — FitController/EPC managed
 )
 
@@ -38,7 +38,7 @@ func (f Family) AccessHint() string {
 	case EwsLuCI:
 		return "SSH exec on :8822 (root / web-admin pw) + LuCI flashops"
 	case Cloud:
-		// Measured on a stock ECW336 (1.8.118-12): POST /api/mgm/ssh
+		// Measured on a stock ECW cloud build (1.8.118-12): POST /api/mgm/ssh
 		// {"enable":true} really does start dropbear and :22 answers
 		// SSH-2.0-dropbear, but every login is refused at the account level
 		// ("Not support for root account."), so there is no exec channel to

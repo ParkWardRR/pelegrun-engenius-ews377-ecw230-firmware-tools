@@ -19,8 +19,8 @@ USAGE:
   quarry check      <serial12>                            # validity + factory shape
   quarry products                                         # SKU / board / model-code table
 
-Product ids: 282 = EWS377AP v3, 300 = EWS377-FIT, 284 = ECW230v3, 291 = ECW336.
-Model codes:  X44 = EWS377AP v3, X45 = EWS377-FIT, X42 = ECW230v3, E4T = ECW336
+Product ids: 282 = EWS377AP v3, 300 = EWS377-FIT, 284 = ECW230v3 (one board).
+Model codes:  X44 = EWS377AP v3, X45 = EWS377-FIT, X42 = ECW230v3
               (note: not every code is X-prefixed).
 A serial is YY + month(1-9,A-C) + factory digit + model code + 4 base-27
 sequence digits + check char. --seq encodes the sequence for you (--seq 1 =>
@@ -33,15 +33,17 @@ name it cannot resolve instead of emitting the vendor's XXX placeholder.
 character is ever validated, so a hand-built serial can be valid yet plainly
 synthetic. That report is advisory and never changes the exit status.
 rehead REFUSES a cross-board patch — 282/300/284 share the ap-hk07 board, the
-ECW336 (291) is ap-hk01-c6, and the payload keeps the donor's device tree.
+ECW336 (291) is ap-hk01-c6, and the payload keeps the donor's device tree. That
+board's own tooling:
+https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools
 inspect/rehead auto-detect the XOR-obfuscated header of OpenWrt-built
 senao-factory.bin images (known key 783c9ecf67b359ac); pass --key for another.
 verify-ubi checks a factory.ubi's 'kernel' volume for FIT config nodes named
 'config@<board>' — ALL boards listed must be present (the ECW230v3 image carries
 both config@hk07 and config@hk08). Without --board it just lists the configs.
-A config slot name is NOT a board identity: stock ECW336 firmware boots out of
-config@hk07 too, and both vendors ship the same ~25 QSDK reference slots. Read
-the DTB's `compatible` to identify hardware.
+A config slot name is NOT a board identity: more than one board boots out of a
+slot named config@hk07, and both vendors ship the same ~25 QSDK reference slots.
+Read the DTB's `compatible` to identify hardware.
 The OpenWrt EWS377AP v3 port only boots from NAND with a board-matched config
 name (see openwrt-ews377ap-v3/results-2026-09-06/ in the repo history for why)."
 }
@@ -231,6 +233,12 @@ fn model_code_arg(a: &[String], cmd: &str) -> Result<String, String> {
     if m.len() == 3 {
         return Ok(m);
     }
+    if m.eq_ignore_ascii_case("ECW336") {
+        return Err(format!(
+            "{cmd}: the ECW336 is a different board (ap-hk01-c6), and its serials moved with it \
+             to https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools"
+        ));
+    }
     quarry::serial::code_for_model_name(&m)
         .map(str::to_string)
         .ok_or(format!(
@@ -300,7 +308,7 @@ fn cmd_products() -> Result<(), String> {
         );
     }
     println!(
-        "\nA re-head only rewrites the SKU gate, so it is a plausible cross-flash only\nbetween SKUs on the SAME board. 282/300/284 are one board (ap-hk07); the\nECW336 is ap-hk01-c6 — same IPQ8072A silicon, different ethernet topology\n(dp4+dp5), an Aquantia 10G PHY and a QCN9074 6 GHz card. `unknown` means no\nDTB was diffed, not \"compatible\"."
+        "\nA re-head only rewrites the SKU gate, so it is a plausible cross-flash only\nbetween SKUs on the SAME board. 282/300/284 are one board (ap-hk07). The ECW336\n(291) is ap-hk01-c6 and is listed only so a re-head across it is refused — its\ntooling is github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools.\n`unknown` means no DTB was diffed, not \"compatible\"."
     );
     Ok(())
 }
