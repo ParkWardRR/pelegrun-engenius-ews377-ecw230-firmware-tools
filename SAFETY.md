@@ -72,8 +72,17 @@ one distinguishes a wiring fault from a dead board without touching the unit:
   "init respawn loop" at 490 KB/s — 42x line rate — and wasted real time before
   the arithmetic gave it away.
 - **Prove both directions before trusting the link.** A climbing `rx` only
-  proves the board's TX. Send a bare CR and require the firmware login banner or
-  `IPQ807x# ` back.
+  proves the board's TX. Send a bare CR and require a login banner or the u-boot
+  prompt back — but do not read that prompt as a board identity: `IPQ807x# ` is
+  what this u-boot generation prints on *both* boards (an EWS377AP-FIT printed it
+  44 times on the bench and `(IPQ) #` not once). Identify hardware from the
+  banner (`2016.01-EWS377AP-FIT` vs `2016.01-ECW336`) or `Platform Name:`
+  (`ap-hk07` vs `ap-hk01-c6`).
+- **Run exactly one reader on the tty.** Two readers split the byte stream and
+  neither copy is a valid log — and the dropouts look exactly like a loose wire.
+
+The long form of all of this, including the per-board pinouts and a read-only
+first session, is [`docs/UART.md`](docs/UART.md) — or `pelegrun uart`.
 
 And the inverse error, made the same day: **`carrier = 0` on the provisioning
 NIC plus a silent console is equally consistent with "unpowered" and "powered,

@@ -7,9 +7,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func TestModelHasSevenNamedStages(t *testing.T) {
+func TestModelHasEightNamedStages(t *testing.T) {
 	m := New("9.9.9")
-	want := []string{"Discover", "Connect", "Back Up", "Safeguards", "Identity", "Install", "Verify"}
+	want := []string{"Discover", "Connect", "Console", "Back Up", "Safeguards", "Identity", "Install", "Verify"}
 	if len(m.stages) != len(want) {
 		t.Fatalf("got %d stages, want %d", len(m.stages), len(want))
 	}
@@ -45,7 +45,7 @@ func sizedModel(t *testing.T) model {
 func TestViewContainsHeaderAndSelectedContent(t *testing.T) {
 	m := sizedModel(t)
 	v := m.View()
-	for _, want := range []string{"Pelegrún", "v0.5.2", "STEPS", "Discover", "Step 1 of 7"} {
+	for _, want := range []string{"Pelegrún", "v0.5.2", "STEPS", "Discover", "Step 1 of 8"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("View() missing %q", want)
 		}
@@ -88,7 +88,7 @@ func TestNavigationBounds(t *testing.T) {
 	// The last stage renders its own content.
 	m = sizedModel(t)
 	nm, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("G")})
-	if v := nm.(model).View(); !strings.Contains(v, "Verify") || !strings.Contains(v, "Step 7 of 7") {
+	if v := nm.(model).View(); !strings.Contains(v, "Verify") || !strings.Contains(v, "Step 8 of 8") {
 		t.Errorf("last-stage view missing Verify/breadcrumb")
 	}
 }

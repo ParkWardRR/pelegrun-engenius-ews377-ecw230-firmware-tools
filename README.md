@@ -44,19 +44,23 @@ own tooling is
 </table>
 
 <details>
-<summary>All 7 TUI screens</summary>
+<summary>All 8 TUI screens</summary>
 
 | Step | Screen | What it does |
 |------|--------|--------------|
 | 1 | Discover | Fingerprints the firmware family (Cloud · EWS/LuCI · FIT) |
 | 2 | Connect | How to reach each family — SSH on **:8822**, not 22 |
-| 3 | Back Up | Required read-only evidence bundle before flashing |
-| 4 | Safeguards | Why the tool can't brick: append-only env gate |
-| 5 | Identity | Mint a unique, collision-checked serial |
-| 6 | Install | No-UART A/B flash: write the spare slot, reboot |
-| 7 | Verify | Confirm the device came back as intended |
+| 3 | Console | When the network won't do: UART wiring, pinouts, the keys never to press |
+| 4 | Back Up | Required read-only evidence bundle before flashing |
+| 5 | Safeguards | Why the tool can't brick: append-only env gate |
+| 6 | Identity | Mint a unique, collision-checked serial |
+| 7 | Install | No-UART A/B flash: write the spare slot, reboot |
+| 8 | Verify | Confirm the device came back as intended |
 
 Navigate `↑↓` / `jk`, jump `g`/`G`, quit `q`.
+
+The screenshots above were captured before the Console screen was added, so
+their footers still count seven steps.
 
 </details>
 
@@ -67,6 +71,13 @@ Navigate `↑↓` / `jk`, jump `g`/`G`, quit `q`.
 > firmware work is never zero-risk. Read [`SAFETY.md`](SAFETY.md) and the
 > [scope/legal](#scope--legal) notes first. Unofficial — not affiliated with
 > EnGenius or Senao. For hardware you own.
+>
+> And when a unit does need a serial console — a dead board, or the ECW cloud
+> firmware that has no usable shell — `pelegrun uart` and
+> [`docs/UART.md`](docs/UART.md) carry the bench notes: 3.3 V wiring, the
+> per-board header pinouts (including the `UART_BT` decoy next to `J2`), the
+> checks that tell a wiring fault from a lying capture from a dead board, and a
+> read-only three-phase first session.
 
 ## Why
 
@@ -165,6 +176,9 @@ $ pelegrun envcheck env-dump.txt
 
 # Scrub secrets before sharing a log
 $ pelegrun redact bundle.txt --mac --value <serial>
+
+# Before you open a case: console wiring, header pinouts, a read-only first session
+$ pelegrun uart
 
 # Launch the TUI dashboard
 $ pelegrun

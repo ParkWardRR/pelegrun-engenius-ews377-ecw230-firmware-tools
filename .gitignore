@@ -16,3 +16,7 @@
 dist/
 # local working data: device dumps, fleet-specific notes, internal snapshots (never publish)
 local/
+/release-assets/
+/dist-mac/
+/target-musl/
+/target-cross/

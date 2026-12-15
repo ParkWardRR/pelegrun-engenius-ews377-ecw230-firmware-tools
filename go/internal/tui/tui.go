@@ -29,6 +29,7 @@ import (
 	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/band"
 	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/hood"
 	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/mews"
+	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/uart"
 )
 
 // ---- Tokyo Night palette (tokyo-night.terminal) --------------------------------
@@ -160,6 +161,7 @@ func New(version string) model {
 		stages: []stage{
 			{"Discover", "Identify the access point", runDiscover},
 			{"Connect", "Choose how to reach it", runConnect},
+			{"Console", "When the network won't do", runConsole},
 			{"Back Up", "Save everything first", runBackup},
 			{"Safeguards", "Why it can't brick", runSafeguards},
 			{"Identity", "Assign a unique serial", runIdentity},
@@ -178,7 +180,7 @@ func Run(version string) error {
 func (m model) Init() tea.Cmd { return tick() }
 
 // DemoFrames drives the model through a canned tour — an intro shimmer, a walk
-// down all seven steps (so the caret and progress springs glide), then a spring
+// down every step (so the caret and progress springs glide), then a spring
 // back to the top — capturing one rendered frame per animation tick. It exists
 // so the tuigif tool can rasterise the TUI to docs/tour.gif offline, without a
 // terminal recorder. Colour must be forced on by the caller (non-TTY output).
@@ -510,6 +512,31 @@ func runConnect() string {
 	b.WriteString(pad(2) + sKey.Render("Cloud ") + sBody.Render("web API login → token → upload") + "\n")
 	b.WriteString(pad(2) + sKey.Render("LuCI  ") + sBody.Render("hashed-password login → session → 2-step upload") + "\n")
 	b.WriteString(blank() + sSub.Render("All firmware writes still pass the safety checks."))
+	return b.String()
+}
+
+// runConsole is the UART screen: it exists to be read before anyone opens a
+// case, so it leads with the reasons not to and keeps the wiring facts that
+// punish a mistake. The long form is `pelegrun uart` / docs/UART.md.
+func runConsole() string {
+	var b strings.Builder
+	b.WriteString(sBody.Render("Most jobs never need UART. When one does, these are the facts that bite.") + blank() + blank())
+	rows := [][2]string{
+		{"Adapter", "3.3 V USB-TTL · 115200 8N1 · ttyMSM0 (serial@78b3000)"},
+		{"Wiring", "GND-GND · adapter RX from board TX · adapter TX to board RX"},
+		{"VCC", "leave it open — these are PoE-powered"},
+		{"FIT", "4 pads V G T R, silkscreen arrow marks V"},
+		{"v3", "header J2 UART near U9/U16/U17 — UART_BT beside it is a decoy"},
+		{"Interrupt", "2016.01: menu, 4 then CR (~2 s) · 2.0.0: => after 5 s"},
+		{"Never", "9 writes the bootloader · e erases the env"},
+	}
+	for _, r := range rows {
+		b.WriteString(pad(2) + sKey.Render(fmt.Sprintf("%-10s", r[0])) + sBody.Render(r[1]) + "\n")
+	}
+	b.WriteString(blank() + sWarn.Render("rx 0 while tx climbs = wiring, not hardware.") + "\n")
+	b.WriteString(sWarn.Render("Over ~11.5 KB/s at 115200 8N1 = your capture is lying.") + "\n")
+	b.WriteString(blank() + sSub.Render("Full notes:  ") + sAccent.Render("pelegrun uart") +
+		sSub.Render(fmt.Sprintf("   (%d sections)", len(uart.Proof)+len(uart.Phases))))
 	return b.String()
 }
 

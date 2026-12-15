@@ -270,7 +270,8 @@ recovery steps differ by hardware revision:
 |---|---|---|
 | board (`compatible`) | `ap-hk07` | `ap-hk07` |
 | RAM | 1 GiB | **512 MiB** |
-| u-boot | 2.0.0, `=>`, 5 s "press a key" | **2016.01 V2.1.0, `IPQ807x#`, boot menu — press `4`** (never `9` / `e`), `bootdelay=2` |
+| u-boot | 2.0.0, `=>`, 5 s "press a key" | **2016.01 V2.1.0, banner `EWS377AP-FIT`, boot menu — press `4`+CR** (never `9` / `e`), `bootdelay=2` |
+| prompt | `=>` | `IPQ807x# ` — a u-boot-generation string, **not** a board id (the ECW336 prints the same one) |
 | MAC source | ART | **u-boot env + `cert`**; ART has placeholders |
 | Stock console | — | **password-protected**; the documented `admin` was rejected on this unit |
 | `rootfsname` env var | present | **absent** (healthy) |
@@ -358,10 +359,14 @@ console header. The recovery steps are:
 - Power-cycling into u-boot stops the stock OS and its Wi-Fi, which matters if the
   unit is on a LAN you care about.
 
-> **A different board, a different console.** The ECW336's notes — the
-> `IPQ807x# ` prompt that never matches `(IPQ) #`, the `4`+CR boot menu, the
-> TFTP recovery at option `2`, and the env that is the only copy of the MAC —
-> are in [engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools).
+Console wiring, the per-board header pinouts, the checks that tell a wiring
+fault from a lying capture from a dead board, and a read-only three-phase first
+session are in [`UART.md`](UART.md) — and in the terminal as `pelegrun uart`.
+
+> **A different board, a different console.** The ECW336's notes — the mirrored
+> pin order, the TFTP recovery at boot-menu option `2`, and the env that is the
+> only copy of the MAC — are in
+> [engenius-ecw336-wifi6e-firmware-tools](https://github.com/ParkWardRR/engenius-ecw336-wifi6e-firmware-tools).
 
 See [`../SAFETY.md`](../SAFETY.md) and the field guide's
 [cross-flash walkthrough](https://github.com/ParkWardRR/engenius-field-guide/blob/main/crossflash-ews377apv3-walkthrough.md)

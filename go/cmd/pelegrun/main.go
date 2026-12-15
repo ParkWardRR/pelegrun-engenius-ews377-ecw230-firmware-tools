@@ -17,12 +17,13 @@ import (
 	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/hood"
 	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/jess"
 	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/tui"
+	"github.com/ParkWardRR/pelegrun-ap-hk07-firmware-tools/internal/uart"
 
 	"golang.org/x/term"
 )
 
 // Version is stamped via -ldflags "-X main.Version=...".
-var Version = "0.7.0"
+var Version = "0.8.0"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -45,6 +46,8 @@ func run(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(out, "pelegrun %s\n", Version)
 	case "plan":
 		fmt.Fprint(out, planText)
+	case "uart":
+		fmt.Fprint(out, uart.Render())
 	case "serial":
 		err = cmdSerial(out, args)
 	case "snextra":
@@ -301,6 +304,7 @@ const usageText = "pelegrun — cross-flash & recover EnGenius/Senao IPQ807x APs
 	"USAGE:\n" +
 	"  pelegrun                 launch the TUI (default)\n" +
 	"  pelegrun version | plan\n" +
+	"  pelegrun uart                      serial console: wiring, pinouts, read-only first session\n" +
 	"  pelegrun discover <url>            fingerprint firmware family (eyas)\n" +
 	"  pelegrun serial  --model X42 [--prefix P] [--seq N|--suffix S]  Code27 serial (band)\n" +
 	"  pelegrun serial  --model <CODE|NAME> --from-legacy <serial9>    old 9-char format\n" +
@@ -325,4 +329,6 @@ const planText = "Safety ladder (why UART is usually unnecessary):\n\n" +
 	"reports the ART MAC copy invalid, the real MAC exists ONLY in the env, so an\n" +
 	"env erase is permanent identity loss — capture a printenv first, and note that\n" +
 	"the Senao boot menu puts `9` (TFTP write bootloader) and `e` (erase env) one\n" +
-	"keystroke from `4` (the CLI you want).\n"
+	"keystroke from `4` (the CLI you want).\n\n" +
+	"Before you open a case for rungs 3-4, read `pelegrun uart`: wiring, the per-board\n" +
+	"header pinouts, and the checks that tell a wiring fault from a dead board.\n"
