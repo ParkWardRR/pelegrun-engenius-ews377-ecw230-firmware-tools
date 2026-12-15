@@ -23,7 +23,7 @@ import (
 )
 
 // Version is stamped via -ldflags "-X main.Version=...".
-var Version = "0.8.0"
+var Version = "0.9.0"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))

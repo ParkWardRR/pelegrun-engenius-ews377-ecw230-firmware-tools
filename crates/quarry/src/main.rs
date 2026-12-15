@@ -54,7 +54,29 @@ fn arg_val(args: &[String], key: &str) -> Option<String> {
         .and_then(|i| args.get(i + 1).cloned())
 }
 
+/// Restore the default SIGPIPE disposition.
+///
+/// Rust ignores SIGPIPE, so `quarry products | head` turns a closed pipe into
+/// an EPIPE write error and panics on it — a stack trace for the normal act of
+/// reading long output through a pager. With the default handler the process
+/// dies quietly on the signal, like every other CLI. Declared directly rather
+/// than via the `libc` crate: quarry has no dependencies outside std, and
+/// `signal` is already linked on every unix target it ships for.
+#[cfg(unix)]
+fn restore_sigpipe() {
+    const SIGPIPE: i32 = 13;
+    const SIG_DFL: usize = 0;
+    extern "C" {
+        fn signal(sig: i32, handler: usize) -> usize;
+    }
+    unsafe { signal(SIGPIPE, SIG_DFL) };
+}
+
+#[cfg(not(unix))]
+fn restore_sigpipe() {}
+
 fn main() -> ExitCode {
+    restore_sigpipe();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cmd = args.first().map(String::as_str).unwrap_or("");
     let rest = if args.is_empty() { &[][..] } else { &args[1..] };

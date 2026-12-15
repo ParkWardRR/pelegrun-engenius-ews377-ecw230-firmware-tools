@@ -18,5 +18,7 @@ dist/
 local/
 /release-assets/
 /dist-mac/
+/target-mac/
+/target-pi/
 /target-musl/
 /target-cross/

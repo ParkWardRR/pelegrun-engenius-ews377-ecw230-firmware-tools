@@ -70,7 +70,8 @@ their footers still count seven steps.
 > mistakes aren't reachable (see [the two invariants](#the-two-invariants)), but
 > firmware work is never zero-risk. Read [`SAFETY.md`](SAFETY.md) and the
 > [scope/legal](#scope--legal) notes first. Unofficial — not affiliated with
-> EnGenius or Senao. For hardware you own.
+> EnGenius or Senao. For hardware you own. What's next, what isn't, and the
+> known gaps: [`ROADMAP.md`](ROADMAP.md).
 >
 > And when a unit does need a serial console — a dead board, or the ECW cloud
 > firmware that has no usable shell — `pelegrun uart` and
@@ -212,12 +213,41 @@ $ chmod +x pelegrun-linux-amd64 quarry-x86_64-unknown-linux-musl
 ```
 
 `pelegrun` ships for `darwin-arm64`, `darwin-amd64`, `linux-amd64`,
-`linux-arm64` and `windows-amd64`; `quarry` is named by Rust target triple —
-`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`
-(static) and `aarch64-unknown-linux-gnu`.
+`linux-arm64`, `linux-armv7`, `linux-armv6` and `windows-amd64`; `quarry` is
+named by Rust target triple — `aarch64-apple-darwin`, `x86_64-apple-darwin`,
+`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`,
+`armv7-unknown-linux-musleabihf`, `arm-unknown-linux-musleabihf` (all static) and
+`aarch64-unknown-linux-gnu`.
+
+### Raspberry Pi OS
+
+A Pi with a USB-TTL adapter in it is the natural machine for this work, so it is
+supported out of the box: the Pi builds are **statically linked**, which means the
+same file runs on bullseye, bookworm and trixie with nothing to install and no
+glibc version to match.
+
+```console
+$ R=https://github.com/ParkWardRR/pelegrun-engenius-ews377-ecw230-firmware-tools/releases/latest/download
+$ case "$(uname -m)" in \
+    aarch64) P=linux-arm64;  Q=aarch64-unknown-linux-musl ;; \
+    armv7l)  P=linux-armv7;  Q=armv7-unknown-linux-musleabihf ;; \
+    armv6l)  P=linux-armv6;  Q=arm-unknown-linux-musleabihf ;; \
+  esac
+$ curl -LO $R/pelegrun-$P && curl -LO $R/quarry-$Q && curl -LO $R/SHA256SUMS
+$ sha256sum -c SHA256SUMS --ignore-missing
+$ chmod +x pelegrun-$P quarry-$Q
+$ ./pelegrun-$P uart
+```
+
+`uname -m` reports `aarch64` on the 64-bit image, `armv7l` on the 32-bit image
+for a Pi 2–5, and `armv6l` on a Pi 1 / Zero / Zero W.
 
 From source: `cargo build --release -p quarry` (Rust) and `cd go && go build ./cmd/pelegrun` (Go);
-`scripts/dist.sh` builds the whole matrix for the host plus every Go target.
+`scripts/dist.sh` builds the host, every Go target and the three static Pi
+targets. The Pi builds need no cross toolchain — neither tool has C
+dependencies, so rustup's self-contained musl targets link with the bundled
+`rust-lld` (`rustup target add aarch64-unknown-linux-musl`, then
+`RUSTFLAGS=-Clinker=rust-lld cargo build --release -p quarry --target …`).
 
 ## Architecture
 
